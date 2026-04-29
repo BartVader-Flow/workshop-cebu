@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Data Management Workshop · Aurizon QA · 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --rf-dark:   #0b3424;
+      --rf-mid:    #1a6e3c;
+      --rf-light:  #9dc291;
+      --am-dark:   #1C4485;
+      --am-mid:    #0056A7;
+      --am-light:  #4a9fe0;
+      --au-dark:   #b84800;
+      --au-mid:    #e85d04;
+      --au-light:  #ff9a5c;
+      --bg-base:   #070d16;
+      --bg-surface:#0c1520;
+      --text:      #f0f4f8;
+      --muted:     #8a9ab0;
+      --good:      #4ade80;
+      --bad:       #f87171;
+      --warn:      #fbbf24;
+      --footer-h:  64px;
+      --header-h:  6px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-base);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #progressBar {
+      position: fixed;
+      top: 0; left: 0;
+      height: var(--header-h);
+      background: linear-gradient(90deg, var(--au-mid) 0%, var(--rf-mid) 50%, var(--am-mid) 100%);
+      transition: width 0.45s cubic-bezier(.4,0,.2,1);
+      z-index: 300;
+    }
+
+    #slidesContainer {
+      position: fixed;
+      top: var(--header-h);
+      left: 0; right: 0;
+      bottom: var(--footer-h);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 48px 80px;
+      text-align: center;
+      opacity: 0;
+      transform: translateX(70px);
+      transition: opacity 0.38s ease, transform 0.38s ease;
+      pointer-events: none;
+      overflow-y: auto;
+    }
+    .slide.active  { opacity: 1; transform: translateX(0); pointer-events: all; }
+    .slide.exit    { opacity: 0; transform: translateX(-70px); }
+
+    /* ── Background variants ── */
+    .bg-cover {
+      background:
+        radial-gradient(ellipse 60% 55% at 20% 50%, rgba(232,93,4,0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 55% at 80% 50%, rgba(0,86,167,0.14) 0%, transparent 70%),
+        var(--bg-base);
+    }
+    .bg-agenda   { background: var(--bg-surface); }
+    .bg-problem  { background: linear-gradient(135deg, #1a0400 0%, #5c1a00 40%, var(--au-mid) 100%); }
+    .bg-danger   { background: linear-gradient(135deg, #1a0404 0%, #5c1010 40%, #a01010 100%); }
+    .bg-solution { background: linear-gradient(135deg, #020f08 0%, #06331a 40%, var(--rf-mid) 100%); }
+    .bg-data     { background: linear-gradient(135deg, #020f28 0%, #041e5c 40%, var(--am-mid) 100%); }
+    .bg-handson  { background: linear-gradient(135deg, #0a0418 0%, #1e0a45 40%, #3d1a90 100%); }
+    .bg-q1  { background: radial-gradient(ellipse at 50% 40%, rgba(232,93,4,0.13) 0%, var(--bg-base) 65%); }
+    .bg-q2  { background: radial-gradient(ellipse at 50% 40%, rgba(26,110,60,0.12) 0%, var(--bg-base) 65%); }
+    .bg-q3  { background: radial-gradient(ellipse at 50% 40%, rgba(0,86,167,0.12) 0%, var(--bg-base) 65%); }
+    .bg-q4  { background: radial-gradient(ellipse at 50% 40%, rgba(61,26,144,0.15) 0%, var(--bg-base) 65%); }
+    .bg-warn { background: radial-gradient(ellipse at 50% 40%, rgba(251,191,36,0.10) 0%, var(--bg-base) 65%); }
+    .bg-good { background: radial-gradient(ellipse at 50% 40%, rgba(74,222,128,0.08) 0%, var(--bg-base) 65%); }
+
+    /* ── Deco line ── */
+    .deco-line {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--au-light), var(--rf-light), var(--am-light));
+      opacity: 0.5;
+    }
+
+    /* ── Typography ── */
+    .eyebrow {
+      font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      opacity: 0.5; margin-bottom: 16px;
+    }
+    .eyebrow.c1 { color: var(--au-light); opacity: 0.8; }
+    .eyebrow.c2 { color: var(--rf-light); opacity: 0.8; }
+    .eyebrow.c3 { color: var(--am-light); opacity: 0.8; }
+    .eyebrow.c4 { color: #b39ddb; opacity: 0.8; }
+    .eyebrow.cdanger { color: #ff6b6b; opacity: 0.9; }
+
+    .main-title {
+      font-size: 3.6rem; font-weight: 800;
+      line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 20px;
+    }
+    .subtitle {
+      font-size: 1.3rem; font-weight: 400;
+      opacity: 0.65; max-width: 680px; line-height: 1.6;
+    }
+    .title-rule {
+      width: 60px; height: 3px; border-radius: 2px;
+      margin: 0 auto 24px;
+      background: linear-gradient(90deg, var(--au-light), var(--rf-light), var(--am-light));
+    }
+    h2.slide-h { font-size: 2.2rem; font-weight: 700; margin-bottom: 8px; }
+    .slide-sub { font-size: 1rem; opacity: 0.55; margin-bottom: 28px; }
+
+    .c1 { color: var(--au-light); }
+    .c2 { color: var(--rf-light); }
+    .c3 { color: var(--am-light); }
+    .c4 { color: #b39ddb; }
+    .cgood { color: var(--good); }
+    .cbad  { color: var(--bad); }
+    .cwarn { color: var(--warn); }
+
+    /* ── Agenda list ── */
+    .agenda-wrap { text-align: left; width: 100%; max-width: 680px; }
+    .a-row {
+      display: flex; align-items: center; gap: 20px;
+      padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 1rem;
+    }
+    .a-row:last-child { border-bottom: none; }
+    .a-time { font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 52px; letter-spacing: 0.04em; }
+    .a-act { font-weight: 500; }
+    .a-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-rf   { background: var(--rf-light); }
+    .dot-am   { background: var(--am-light); }
+    .dot-au   { background: var(--au-light); }
+    .dot-bad  { background: var(--bad); }
+    .dot-good { background: var(--good); }
+    .dot-warn { background: var(--warn); }
+    .dot-red  { background: #ff6b6b; }
+
+    /* ── Code block ── */
+    .code-block {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem; line-height: 1.75;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 14px 18px;
+      text-align: left; width: 100%; overflow: hidden;
+    }
+    .code-block .kw   { color: #c792ea; }
+    .code-block .str  { color: #c3e88d; }
+    .code-block .fn   { color: #82aaff; }
+    .code-block .cm   { color: #546e7a; font-style: italic; }
+    .code-block .num  { color: #f78c6c; }
+    .code-block .key  { color: #ffcb6b; }
+    .code-block .prop { color: #80cbc4; }
+    .code-block .bad  { background: rgba(248,113,113,0.14); border-left: 3px solid var(--bad); padding-left: 8px; display: block; margin: 1px 0; }
+    .code-block .good { background: rgba(74,222,128,0.10); border-left: 3px solid var(--good); padding-left: 8px; display: block; margin: 1px 0; }
+    .code-block .warn { background: rgba(251,191,36,0.10); border-left: 3px solid var(--warn); padding-left: 8px; display: block; margin: 1px 0; }
+    .file-label {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.68rem;
+      color: var(--muted); margin-bottom: 4px; text-align: left;
+    }
+
+    /* ── Compare grid ── */
+    .compare-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 14px; max-width: 980px; width: 100%; margin-top: 18px;
+    }
+    .cg-label {
+      font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .cg-label.bad  { color: var(--bad); }
+    .cg-label.good { color: var(--good); }
+
+    /* ── Col box ── */
+    .col-info {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 16px; max-width: 940px; width: 100%; margin-top: 20px; text-align: left;
+    }
+    .col-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px; padding: 18px 20px;
+    }
+    .col-box.bad-box  { border-color: rgba(248,113,113,0.28); background: rgba(248,113,113,0.05); }
+    .col-box.good-box { border-color: rgba(74,222,128,0.28);  background: rgba(74,222,128,0.05); }
+    .col-box.warn-box { border-color: rgba(251,191,36,0.28);  background: rgba(251,191,36,0.05); }
+    .col-title {
+      font-size: 0.62rem; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase;
+      opacity: 0.55; margin-bottom: 10px;
+    }
+    .col-box ul { list-style: none; }
+    .col-box ul li {
+      font-size: 0.88rem; padding: 5px 0 5px 20px;
+      position: relative; line-height: 1.4;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .col-box ul li:last-child { border-bottom: none; }
+    .col-box ul li::before { content: '→'; position: absolute; left: 0; opacity: 0.25; }
+    .col-box ul li.bad::before  { content: '✗'; color: var(--bad);  opacity: 0.9; }
+    .col-box ul li.good::before { content: '✓'; color: var(--good); opacity: 0.9; }
+    .col-box ul li.warn::before { content: '!'; color: var(--warn); opacity: 0.9; }
+
+    /* ── Big emoji ── */
+    .big-emoji { font-size: 4.5rem; margin-bottom: 20px; line-height: 1; }
+
+    /* ── Tag strip ── */
+    .tag-strip { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+    .tag {
+      padding: 5px 16px; border-radius: 20px;
+      font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid;
+    }
+    .tag-bad  { border-color: rgba(248,113,113,0.5); color: var(--bad); }
+    .tag-good { border-color: rgba(74,222,128,0.5);  color: var(--good); }
+    .tag-warn { border-color: rgba(251,191,36,0.5);  color: var(--warn); }
+    .tag-au   { border-color: rgba(232,93,4,0.5);    color: var(--au-light); }
+    .tag-am   { border-color: rgba(74,159,224,0.5);  color: var(--am-light); }
+
+    /* ── DG Matrix ── */
+    .dg-matrix {
+      width: 100%; max-width: 860px; margin-top: 20px;
+      border-collapse: collapse;
+    }
+    .dg-matrix th {
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 10px 14px; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08); color: var(--muted);
+    }
+    .dg-matrix td {
+      font-size: 0.85rem; padding: 10px 14px;
+      border: 1px solid rgba(255,255,255,0.07);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .dg-matrix td.dg-label { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 0.88rem; }
+    .cell-ok   { background: rgba(74,222,128,0.10); color: var(--good); text-align: center; }
+    .cell-miss { background: rgba(248,113,113,0.10); color: var(--bad);  text-align: center; }
+    .cell-warn { background: rgba(251,191,36,0.10);  color: var(--warn); text-align: center; }
+
+    /* ── Flow diagram ── */
+    .flow-row {
+      display: flex; align-items: center; gap: 0;
+      margin-top: 24px; flex-wrap: nowrap; width: 100%; max-width: 860px;
+    }
+    .flow-box {
+      flex: 1; padding: 12px 8px; border-radius: 10px;
+      font-size: 0.82rem; font-weight: 600; text-align: center; line-height: 1.35;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .flow-box.f-bad  { background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.35); color: var(--bad); }
+    .flow-box.f-good { background: rgba(74,222,128,0.10);  border-color: rgba(74,222,128,0.35);  color: var(--good); }
+    .flow-box.f-warn { background: rgba(251,191,36,0.10);  border-color: rgba(251,191,36,0.35);  color: var(--warn); }
+    .flow-box.f-neu  { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); }
+    .flow-arrow { font-size: 1.2rem; color: var(--muted); padding: 0 6px; flex-shrink: 0; }
+
+    /* ── Pyramid ── */
+    .pyramid-wrap { margin-top: 24px; }
+    .pyr-row {
+      display: flex; justify-content: center; margin-bottom: 4px;
+    }
+    .pyr-block {
+      text-align: center; padding: 10px 0; border-radius: 6px;
+      font-size: 0.82rem; font-weight: 600;
+    }
+
+    /* ── Rule cards ── */
+    .rules-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px; max-width: 920px; width: 100%; margin-top: 20px; text-align: left;
+    }
+    .rule-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 16px 18px;
+    }
+    .rule-num { font-size: 1.6rem; font-weight: 800; opacity: 0.18; margin-bottom: 4px; }
+    .rule-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .rule-body { font-size: 0.8rem; opacity: 0.65; line-height: 1.5; }
+
+    /* ── Action list ── */
+    .action-list { list-style: none; text-align: left; max-width: 700px; width: 100%; margin-top: 20px; }
+    .action-list li {
+      display: flex; align-items: flex-start; gap: 14px;
+      padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.95rem; line-height: 1.5;
+    }
+    .action-list li:last-child { border-bottom: none; }
+    .action-num {
+      min-width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    }
+    .an-bad  { background: rgba(248,113,113,0.2); color: var(--bad);  border: 1px solid rgba(248,113,113,0.4); }
+    .an-good { background: rgba(74,222,128,0.2);  color: var(--good); border: 1px solid rgba(74,222,128,0.4); }
+    .an-warn { background: rgba(251,191,36,0.2);  color: var(--warn); border: 1px solid rgba(251,191,36,0.4); }
+    .an-am   { background: rgba(74,159,224,0.2);  color: var(--am-light); border: 1px solid rgba(74,159,224,0.4); }
+
+    /* ── Timer ── */
+    #timerDisplay {
+      font-size: 3rem; font-weight: 800; font-family: 'JetBrains Mono', monospace;
+      color: var(--warn); margin: 20px 0;
+    }
+    .timer-btn {
+      padding: 10px 28px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 0.9rem; font-weight: 600; margin: 0 6px;
+      background: rgba(255,255,255,0.1); color: var(--text);
+      transition: background 0.2s;
+    }
+    .timer-btn:hover { background: rgba(255,255,255,0.18); }
+
+    /* ── Footer ── */
+    #footer {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: var(--footer-h);
+      background: rgba(7,13,22,0.95);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px; z-index: 200;
+    }
+    .f-left  { font-size: 0.75rem; color: var(--muted); }
+    .f-mid   { display: flex; align-items: center; gap: 10px; }
+    .f-right { font-size: 0.75rem; color: var(--muted); text-align: right; }
+    .nav-btn {
+      width: 38px; height: 38px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04); color: var(--text); font-size: 1rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all 0.18s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); }
+    #slideCounter { font-size: 0.78rem; color: var(--muted); min-width: 54px; text-align: center; }
+
+    /* ── Section divider ── */
+    .section-badge {
+      display: inline-block; padding: 6px 20px; border-radius: 20px;
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+      margin-bottom: 24px; border: 1px solid;
+    }
+    .sb-problem  { border-color: rgba(232,93,4,0.5);   color: var(--au-light);  background: rgba(232,93,4,0.08); }
+    .sb-danger   { border-color: rgba(255,107,107,0.5); color: #ff6b6b;         background: rgba(255,107,107,0.08); }
+    .sb-solution { border-color: rgba(26,110,60,0.5);   color: var(--rf-light);  background: rgba(26,110,60,0.08); }
+    .sb-project  { border-color: rgba(0,86,167,0.5);    color: var(--am-light);  background: rgba(0,86,167,0.08); }
+    .sb-handson  { border-color: rgba(179,157,219,0.5); color: #b39ddb;          background: rgba(179,157,219,0.08); }
+    .sb-wrap     { border-color: rgba(74,222,128,0.5);  color: var(--good);      background: rgba(74,222,128,0.08); }
+  </style>
+</head>
+<body>
+
+<div id="progressBar"></div>
+
+<div id="slidesContainer">
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 01 – COVER
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-cover active" id="s1">
+    <div class="eyebrow">Aurizon QA · Workshop · April 2026</div>
+    <div class="title-rule"></div>
+    <h1 class="main-title">Test Data<br><span class="c1">Management</span></h1>
+    <p class="subtitle">From chaos to control — why your test data is just as important as your test code</p>
+    <div class="tag-strip">
+      <span class="tag tag-au">Playwright</span>
+      <span class="tag tag-am">TypeScript</span>
+      <span class="tag tag-good">Best Practices</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 02 – AGENDA
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-agenda" id="s2">
+    <div class="deco-line"></div>
+    <div class="eyebrow">Today's Plan</div>
+    <h2 class="slide-h">Agenda</h2>
+    <div class="agenda-wrap">
+      <div class="a-row"><span class="a-dot dot-bad"></span><span class="a-time">Block 1</span><span class="a-act"><strong>The Problem</strong> — what's hurting your tests right now</span></div>
+      <div class="a-row"><span class="a-dot dot-red"></span><span class="a-time">Block 2</span><span class="a-act"><strong>The DG Revelation</strong> — when different data isn't optional, it's mandatory</span></div>
+      <div class="a-row"><span class="a-dot dot-good"></span><span class="a-time">Block 3</span><span class="a-act"><strong>The Solution</strong> — how to structure test data like a pro</span></div>
+      <div class="a-row"><span class="a-dot dot-am"></span><span class="a-time">Block 4</span><span class="a-act"><strong>Our Project</strong> — what's already good, what needs fixing</span></div>
+      <div class="a-row"><span class="a-dot dot-rf"></span><span class="a-time">Block 5</span><span class="a-act"><strong>Hands-On</strong> — fix a real problem together</span></div>
+      <div class="a-row"><span class="a-dot dot-warn"></span><span class="a-time">Wrap-Up</span><span class="a-act"><strong>The 5 Rules</strong> + your action items</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 03 – WHAT IS TEST DATA?
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q1" id="s3">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-problem">Block 1 · The Problem</span>
+    <div class="big-emoji">🤔</div>
+    <h2 class="slide-h">What exactly is <span class="c1">"test data"</span>?</h2>
+    <p class="subtitle" style="margin-bottom:22px;">It's everything your test needs as input — and everything it expects as output.</p>
+    <div class="col-info">
+      <div class="col-box">
+        <div class="col-title">Input Data</div>
+        <ul>
+          <li>Customer name ("Team Global Express")</li>
+          <li>Origin & Destination (Forrestfield → North Dynon)</li>
+          <li>Load Unit Type (GENL, REEF, DG, WASTE…)</li>
+          <li>Gross Weight, Container Number</li>
+          <li>UN Number for Dangerous Goods</li>
+          <li>Login credentials</li>
+        </ul>
+      </div>
+      <div class="col-box">
+        <div class="col-title">Expected Output</div>
+        <ul>
+          <li>Booking status = "PRE-LOADED" or "NEW"</li>
+          <li>Booking number is generated</li>
+          <li>No validation error shown</li>
+          <li>Correct fields are visible / hidden</li>
+          <li>Copy booking succeeds</li>
+          <li>Reset sets status back to "NEW"</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 04 – THE REAL PROBLEM IN YOUR CODE
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q1" id="s4">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-problem">Block 1 · The Problem</span>
+    <h2 class="slide-h">Where is your test data <span class="cbad">right now</span>?</h2>
+    <p class="slide-sub">This is real code from <code style="font-family:monospace;color:var(--au-light)">create-booking.ts</code></p>
+    <div class="compare-grid">
+      <div>
+        <div class="cg-label bad">❌ Problem 1 — Data hidden inside the Page Object</div>
+        <div class="code-block">
+<span class="cm">// create-booking.ts  line 418</span>
+<span class="bad"><span class="kw">await</span> search.<span class="fn">pressSequentially</span>(<span class="str">'Team Global Express'</span>, { delay: <span class="num">120</span> });</span>
+<span class="cm">// Customer name is hardcoded inside the method.</span>
+<span class="cm">// You can NEVER test with a different customer</span>
+<span class="cm">// without changing the Page Object itself.</span>
+        </div>
+      </div>
+      <div>
+        <div class="cg-label bad">❌ Problem 2 — Locations hardcoded in the POM</div>
+        <div class="code-block">
+<span class="cm">// create-booking.ts  line 435</span>
+<span class="bad"><span class="kw">await</span> originSearch.<span class="fn">pressSequentially</span>(<span class="str">'Forrestfield'</span>, { delay: <span class="num">150</span> });</span>
+
+<span class="cm">// create-booking.ts  line 447</span>
+<span class="bad"><span class="kw">await</span> destinationSearch.<span class="fn">pressSequentially</span>(<span class="str">'North Dynon'</span>, { delay: <span class="num">150</span> });</span>
+
+<span class="cm">// These are test DATA. Not test LOGIC.</span>
+<span class="cm">// They live in the wrong file.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 05 – RANDOM DATA PROBLEM
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q1" id="s5">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-problem">Block 1 · The Problem</span>
+    <h2 class="slide-h">The <span class="cbad">random data</span> trap</h2>
+    <p class="slide-sub">Also real code — from your own <code style="font-family:monospace;color:var(--au-light)">create-booking.ts</code></p>
+    <div class="compare-grid">
+      <div>
+        <div class="cg-label bad">❌ Random weight — you don't know what was used</div>
+        <div class="code-block">
+<span class="cm">// line 524</span>
+<span class="bad"><span class="kw">const</span> <span class="prop">kg</span> = Math.<span class="fn">floor</span>(Math.<span class="fn">random</span>() * (<span class="num">30</span> - <span class="num">10</span> + <span class="num">1</span>)) + <span class="num">10</span>;</span>
+<span class="bad"><span class="kw">await</span> <span class="kw">this</span>.locators.fields.<span class="fn">grossWeight</span>().<span class="fn">fill</span>(String(kg));</span>
+
+<span class="cm">// line 545 — random priority</span>
+<span class="bad"><span class="kw">const</span> <span class="prop">pick</span> = choices[Math.<span class="fn">floor</span>(Math.<span class="fn">random</span>() * choices.length)];</span>
+<span class="bad"><span class="kw">await</span> pick.<span class="fn">click</span>();</span>
+        </div>
+      </div>
+      <div>
+        <div class="cg-label bad">❌ What happens when a test fails?</div>
+        <div class="col-box bad-box" style="height:100%">
+          <div class="col-title" style="color:var(--bad)">The debugging nightmare</div>
+          <ul>
+            <li class="bad">Test failed at 3am in CI</li>
+            <li class="bad">Error: "Gross weight exceeds limit"</li>
+            <li class="bad">Which weight was used? Unknown.</li>
+            <li class="bad">Priority that was selected? Unknown.</li>
+            <li class="bad">Run test again → different data → passes</li>
+            <li class="bad">Is it a flaky test or a real bug? Nobody knows.</li>
+          </ul>
+          <p style="font-size:0.82rem;margin-top:12px;color:var(--warn);line-height:1.5">
+            ⚠️ Random data makes tests non-reproducible. Every failure is a mystery.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 06 – THE CHAOS CYCLE (SVG DIAGRAM)
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q1" id="s6">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-problem">Block 1 · The Problem</span>
+    <h2 class="slide-h">The <span class="cbad">Chaos Cycle</span></h2>
+    <p class="slide-sub">What happens when test data is not managed</p>
+    <div style="margin-top:20px;width:100%;max-width:780px">
+      <svg viewBox="0 0 780 280" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+        <!-- Nodes -->
+        <rect x="10"  y="100" width="140" height="60" rx="10" fill="rgba(248,113,113,0.15)" stroke="rgba(248,113,113,0.5)" stroke-width="1.5"/>
+        <text x="80"  y="128" fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">Hardcoded data</text>
+        <text x="80"  y="145" fill="#f87171" font-family="Inter" font-size="10" text-anchor="middle">in POM / in test</text>
+
+        <rect x="200" y="20"  width="140" height="60" rx="10" fill="rgba(251,191,36,0.12)" stroke="rgba(251,191,36,0.45)" stroke-width="1.5"/>
+        <text x="270" y="48"  fill="#fbbf24" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">Test breaks when</text>
+        <text x="270" y="65"  fill="#fbbf24" font-family="Inter" font-size="10" text-anchor="middle">data changes</text>
+
+        <rect x="480" y="20"  width="140" height="60" rx="10" fill="rgba(248,113,113,0.15)" stroke="rgba(248,113,113,0.5)" stroke-width="1.5"/>
+        <text x="550" y="48"  fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">Someone changes</text>
+        <text x="550" y="65"  fill="#f87171" font-family="Inter" font-size="10" text-anchor="middle">data in 5 files</text>
+
+        <rect x="620" y="100" width="140" height="60" rx="10" fill="rgba(251,191,36,0.12)" stroke="rgba(251,191,36,0.45)" stroke-width="1.5"/>
+        <text x="690" y="128" fill="#fbbf24" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">Random value →</text>
+        <text x="690" y="145" fill="#fbbf24" font-family="Inter" font-size="10" text-anchor="middle">unpredictable fail</text>
+
+        <rect x="480" y="200" width="140" height="60" rx="10" fill="rgba(248,113,113,0.15)" stroke="rgba(248,113,113,0.5)" stroke-width="1.5"/>
+        <text x="550" y="228" fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">"Works on my</text>
+        <text x="550" y="245" fill="#f87171" font-family="Inter" font-size="10" text-anchor="middle">machine" ☕</text>
+
+        <rect x="200" y="200" width="140" height="60" rx="10" fill="rgba(251,191,36,0.12)" stroke="rgba(251,191,36,0.45)" stroke-width="1.5"/>
+        <text x="270" y="228" fill="#fbbf24" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">Skip test,</text>
+        <text x="270" y="245" fill="#fbbf24" font-family="Inter" font-size="10" text-anchor="middle">add fixme()</text>
+
+        <!-- Arrows circular -->
+        <path d="M150 130 Q175 50 200 50" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.5" marker-end="url(#arr)"/>
+        <path d="M340 50 L480 50" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.5" marker-end="url(#arr)"/>
+        <path d="M620 50 Q640 80 660 100" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.5" marker-end="url(#arr)"/>
+        <path d="M690 160 Q690 210 620 220" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.5" marker-end="url(#arr)"/>
+        <path d="M480 230 L340 230" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.5" marker-end="url(#arr)"/>
+        <path d="M200 220 Q170 200 130 180" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Center text -->
+        <circle cx="390" cy="140" r="45" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.25)" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="390" y="134" fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">😱</text>
+        <text x="390" y="152" fill="#f87171" font-family="Inter" font-size="10" text-anchor="middle">Repeat</text>
+        <text x="390" y="164" fill="#f87171" font-family="Inter" font-size="9" text-anchor="middle">forever</text>
+
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="rgba(248,113,113,0.6)"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 07 – SECTION BREAK: DG REVELATION
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-danger" id="s7">
+    <div class="eyebrow cdanger">Block 2</div>
+    <div class="title-rule" style="background:linear-gradient(90deg,#ff6b6b,#ff9a5c)"></div>
+    <h1 class="main-title" style="font-size:3.2rem">The <span style="color:#ff6b6b">DG Revelation</span></h1>
+    <p class="subtitle">Sometimes using different test data isn't optional.<br>It's <strong style="color:#ff6b6b">mandatory</strong>.</p>
+    <div class="big-emoji" style="margin-top:28px">☢️ 🧪 💥</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 08 – THE CURRENT DG SITUATION IN CODE
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q1" id="s8">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-danger">Block 2 · DG Revelation</span>
+    <h2 class="slide-h">Your current DG test data</h2>
+    <p class="slide-sub">This is <strong>everything</strong> the tests know about Dangerous Goods — from your own code</p>
+    <div style="max-width:740px;width:100%">
+      <div class="file-label">📄 create-booking.ts — lines 146–149</div>
+      <div class="code-block">
+<span class="cm">// DG Specific Data — this is the ONLY DG dataset in your entire test suite</span>
+
+<span class="kw">export const</span> <span class="prop">dgData</span>: IDGData = {
+<span class="warn">  <span class="key">unnoCode</span>: <span class="str">'0373'</span>,  <span class="cm">// ← UN0373 = Detonators / Ammunition</span></span>
+};
+
+<span class="cm">// That's it. One single UN number.</span>
+<span class="cm">// One single type of dangerous goods.</span>
+<span class="cm">// For every single DG test.</span>
+      </div>
+    </div>
+    <div class="col-info" style="margin-top:18px;max-width:740px">
+      <div class="col-box bad-box">
+        <div class="col-title" style="color:var(--bad)">What this means</div>
+        <ul>
+          <li class="bad">Only 1 UN number tested</li>
+          <li class="bad">Only ammunition-type DG logic tested</li>
+          <li class="bad">Different DG classes = untested</li>
+          <li class="bad">Edge cases completely invisible</li>
+        </ul>
+      </div>
+      <div class="col-box warn-box">
+        <div class="col-title" style="color:var(--warn)">The question to ask</div>
+        <ul>
+          <li class="warn">Does the app behave differently for UN1202 (diesel)?</li>
+          <li class="warn">What about flammable liquids vs explosives?</li>
+          <li class="warn">Different DG classes = different validation rules</li>
+          <li class="warn">You won't know until it breaks in production</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 09 – WHY DG NEEDS MULTIPLE DATASETS (MATRIX)
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q1" id="s9">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-danger">Block 2 · DG Revelation</span>
+    <h2 class="slide-h">DG classes are <span style="color:#ff6b6b">not interchangeable</span></h2>
+    <p class="slide-sub">Each UN number triggers different validation, different forms, different rules</p>
+    <table class="dg-matrix">
+      <thead>
+        <tr>
+          <th>UN Number</th>
+          <th>Class</th>
+          <th>Type</th>
+          <th>Packaging rules</th>
+          <th>Emergency contact</th>
+          <th>Tested?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="dg-label">UN0373</td>
+          <td>Class 1.4S</td>
+          <td>Ammunition / Explosives</td>
+          <td class="cell-warn">Strict</td>
+          <td class="cell-warn">Mandatory</td>
+          <td class="cell-ok">✓ Yes</td>
+        </tr>
+        <tr>
+          <td class="dg-label">UN1202</td>
+          <td>Class 3</td>
+          <td>Diesel fuel (flammable)</td>
+          <td class="cell-miss">Different</td>
+          <td class="cell-warn">Required</td>
+          <td class="cell-miss">✗ Never</td>
+        </tr>
+        <tr>
+          <td class="dg-label">UN2187</td>
+          <td>Class 2.2</td>
+          <td>Carbon dioxide (gas)</td>
+          <td class="cell-miss">Different</td>
+          <td class="cell-miss">Optional</td>
+          <td class="cell-miss">✗ Never</td>
+        </tr>
+        <tr>
+          <td class="dg-label">UN1760</td>
+          <td>Class 8</td>
+          <td>Corrosive liquid</td>
+          <td class="cell-miss">Different</td>
+          <td class="cell-miss">Different</td>
+          <td class="cell-miss">✗ Never</td>
+        </tr>
+        <tr>
+          <td class="dg-label">UN2814</td>
+          <td>Class 6.2</td>
+          <td>Infectious substance</td>
+          <td class="cell-miss">Highest strictness</td>
+          <td class="cell-miss">Specialist only</td>
+          <td class="cell-miss">✗ Never</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.82rem;color:var(--bad);margin-top:14px">
+      ⚠️ 4 out of 5 DG classes are <strong>completely untested</strong>. Each has different business rules.
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 10 – THE COVERAGE GAP VISUALIZATION
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q1" id="s10">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-danger">Block 2 · DG Revelation</span>
+    <h2 class="slide-h">What your <span class="cbad">1 dataset</span> actually covers</h2>
+    <div style="margin-top:20px;width:100%;max-width:820px">
+      <svg viewBox="0 0 820 240" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+        <!-- Title labels -->
+        <text x="10"  y="18" fill="#8a9ab0" font-family="Inter" font-size="11" font-weight="700">BOOKING TYPES</text>
+        <text x="10"  y="36" fill="#4ade80" font-family="Inter" font-size="10">✓ All covered — good!</text>
+
+        <!-- Booking types row -->
+        <rect x="10"  y="45" width="120" height="40" rx="8" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="70"  y="63" fill="#4ade80" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">GENL</text>
+        <text x="70"  y="76" fill="#4ade80" font-family="Inter" font-size="9"   text-anchor="middle">✓ tested</text>
+
+        <rect x="140" y="45" width="120" height="40" rx="8" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="200" y="63" fill="#4ade80" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">EMPTY</text>
+        <text x="200" y="76" fill="#4ade80" font-family="Inter" font-size="9"   text-anchor="middle">✓ tested</text>
+
+        <rect x="270" y="45" width="120" height="40" rx="8" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="330" y="63" fill="#4ade80" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">REEF</text>
+        <text x="330" y="76" fill="#4ade80" font-family="Inter" font-size="9"   text-anchor="middle">✓ tested</text>
+
+        <rect x="400" y="45" width="120" height="40" rx="8" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="460" y="63" fill="#4ade80" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">WASTE</text>
+        <text x="460" y="76" fill="#4ade80" font-family="Inter" font-size="9"   text-anchor="middle">✓ tested</text>
+
+        <rect x="530" y="45" width="120" height="40" rx="8" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="590" y="63" fill="#4ade80" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">UNCL</text>
+        <text x="590" y="76" fill="#4ade80" font-family="Inter" font-size="9"   text-anchor="middle">✓ tested</text>
+
+        <!-- DG section label -->
+        <text x="10"  y="110" fill="#8a9ab0" font-family="Inter" font-size="11" font-weight="700">DANGEROUS GOODS (DG)</text>
+        <text x="10"  y="127" fill="#f87171" font-family="Inter" font-size="10">⚠ Only 1 of 5 DG classes tested!</text>
+
+        <!-- DG row -->
+        <rect x="10"  y="135" width="150" height="50" rx="8" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="85"  y="155" fill="#4ade80" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">UN0373</text>
+        <text x="85"  y="168" fill="#4ade80" font-family="Inter" font-size="9"   text-anchor="middle">Explosives ✓</text>
+        <text x="85"  y="180" fill="#4ade80" font-family="Inter" font-size="9"   text-anchor="middle">(only dataset)</text>
+
+        <rect x="170" y="135" width="150" height="50" rx="8" fill="rgba(248,113,113,0.12)" stroke="rgba(248,113,113,0.4)" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="245" y="158" fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">UN1202</text>
+        <text x="245" y="175" fill="#f87171" font-family="Inter" font-size="9"   text-anchor="middle">Diesel ✗ MISSING</text>
+
+        <rect x="330" y="135" width="150" height="50" rx="8" fill="rgba(248,113,113,0.12)" stroke="rgba(248,113,113,0.4)" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="405" y="158" fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">UN2187</text>
+        <text x="405" y="175" fill="#f87171" font-family="Inter" font-size="9"   text-anchor="middle">CO₂ ✗ MISSING</text>
+
+        <rect x="490" y="135" width="150" height="50" rx="8" fill="rgba(248,113,113,0.12)" stroke="rgba(248,113,113,0.4)" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="565" y="158" fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">UN1760</text>
+        <text x="565" y="175" fill="#f87171" font-family="Inter" font-size="9"   text-anchor="middle">Corrosive ✗ MISSING</text>
+
+        <rect x="650" y="135" width="150" height="50" rx="8" fill="rgba(248,113,113,0.12)" stroke="rgba(248,113,113,0.4)" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="725" y="158" fill="#f87171" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle">UN2814</text>
+        <text x="725" y="175" fill="#f87171" font-family="Inter" font-size="9"   text-anchor="middle">Infectious ✗ MISSING</text>
+
+        <!-- Coverage bar -->
+        <rect x="10" y="205" width="800" height="20" rx="10" fill="rgba(255,255,255,0.06)"/>
+        <rect x="10" y="205" width="160" height="20" rx="10" fill="rgba(74,222,128,0.5)"/>
+        <text x="10"  y="238" fill="#4ade80" font-family="Inter" font-size="10" font-weight="700">20% DG coverage</text>
+        <text x="500" y="238" fill="#f87171" font-family="Inter" font-size="10" font-weight="700">80% of DG classes NEVER TESTED</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 11 – THE SOLUTION: JSON DATA FILE
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q2" id="s11">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-danger">Block 2 · DG Revelation</span>
+    <h2 class="slide-h">The fix is simple: <span class="cgood">one JSON file</span></h2>
+    <p class="slide-sub">Instead of hardcoding 1 UN number — define a dataset. Choose which one to use per test.</p>
+    <div style="max-width:800px;width:100%">
+      <div class="file-label">📄 test-data/dg-data.json (proposed)</div>
+      <div class="code-block">
+{
+  <span class="key">"dgDatasets"</span>: [
+<span class="good">    { <span class="key">"id"</span>: <span class="str">"DG-01"</span>, <span class="key">"unnoCode"</span>: <span class="str">"0373"</span>, <span class="key">"class"</span>: <span class="str">"1.4S"</span>, <span class="key">"description"</span>: <span class="str">"Detonators"</span>,   <span class="key">"pkgType"</span>: <span class="str">"Box"</span>   },</span>
+<span class="good">    { <span class="key">"id"</span>: <span class="str">"DG-02"</span>, <span class="key">"unnoCode"</span>: <span class="str">"1202"</span>, <span class="key">"class"</span>: <span class="str">"3"</span>,    <span class="key">"description"</span>: <span class="str">"Diesel fuel"</span>,  <span class="key">"pkgType"</span>: <span class="str">"Drum"</span>  },</span>
+<span class="good">    { <span class="key">"id"</span>: <span class="str">"DG-03"</span>, <span class="key">"unnoCode"</span>: <span class="str">"2187"</span>, <span class="key">"class"</span>: <span class="str">"2.2"</span>,  <span class="key">"description"</span>: <span class="str">"Carbon dioxide"</span>, <span class="key">"pkgType"</span>: <span class="str">"Cylinder"</span> },</span>
+<span class="good">    { <span class="key">"id"</span>: <span class="str">"DG-04"</span>, <span class="key">"unnoCode"</span>: <span class="str">"1760"</span>, <span class="key">"class"</span>: <span class="str">"8"</span>,    <span class="key">"description"</span>: <span class="str">"Corrosive liquid"</span>, <span class="key">"pkgType"</span>: <span class="str">"Pail"</span>  }</span>
+  ]
+}
+      </div>
+      <div class="file-label" style="margin-top:14px">📄 test: use the dataset by id</div>
+      <div class="code-block">
+<span class="cm">// In your spec — clean, readable, parameterized</span>
+<span class="kw">for</span> (<span class="kw">const</span> <span class="prop">dg</span> <span class="kw">of</span> dgDatasets) {
+<span class="good">  <span class="fn">test</span>(<span class="str">`DG Booking — ${dg.description} (${dg.unnoCode})`</span>, <span class="kw">async</span> ({ page }) => {</span>
+<span class="good">    <span class="kw">await</span> booking.<span class="fn">searchUnno</span>(dg.unnoCode);  <span class="cm">// ← data from JSON</span></span>
+  });
+}
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 12 – SECTION BREAK: THE SOLUTION
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-solution" id="s12">
+    <div class="eyebrow c2">Block 3</div>
+    <div class="title-rule" style="background:linear-gradient(90deg,var(--rf-light),var(--am-light))"></div>
+    <h1 class="main-title" style="font-size:3.2rem">The <span class="c2">Solution</span></h1>
+    <p class="subtitle">Three concrete patterns to fix your test data management</p>
+    <div class="tag-strip">
+      <span class="tag tag-good">External JSON files</span>
+      <span class="tag tag-good">Deterministic data</span>
+      <span class="tag tag-good">Separation of concerns</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 13 – THE 3-LAYER MODEL
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q2" id="s13">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-solution">Block 3 · The Solution</span>
+    <h2 class="slide-h">The <span class="c2">3-Layer Model</span></h2>
+    <p class="slide-sub">Keep these three things strictly separated</p>
+    <div style="margin-top:20px;width:100%;max-width:720px">
+      <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+        <!-- Layer 3 – Test Data (top, widest conceptually but lowest layer) -->
+        <rect x="60"  y="10"  width="600" height="70" rx="12" fill="rgba(74,222,128,0.12)" stroke="rgba(74,222,128,0.4)" stroke-width="1.5"/>
+        <text x="360" y="40"  fill="#4ade80" font-family="Inter" font-size="13" font-weight="800" text-anchor="middle">Layer 1 — Test Data</text>
+        <text x="360" y="58"  fill="#4ade80" font-family="Inter" font-size="10" text-anchor="middle">JSON files, .env variables, fixture files</text>
+        <text x="360" y="73"  fill="rgba(74,222,128,0.55)" font-family="Inter" font-size="9" text-anchor="middle">dg-data.json · booking-data.json · users.env</text>
+
+        <!-- Layer 2 – Page Objects -->
+        <rect x="130" y="100" width="460" height="70" rx="12" fill="rgba(74,159,224,0.12)" stroke="rgba(74,159,224,0.4)" stroke-width="1.5"/>
+        <text x="360" y="130" fill="#4a9fe0" font-family="Inter" font-size="13" font-weight="800" text-anchor="middle">Layer 2 — Page Objects</text>
+        <text x="360" y="148" fill="#4a9fe0" font-family="Inter" font-size="10" text-anchor="middle">Methods that accept data as parameters</text>
+        <text x="360" y="163" fill="rgba(74,159,224,0.55)" font-family="Inter" font-size="9" text-anchor="middle">selectCustomer(name) · searchUnno(code) · selectOrigin(location)</text>
+
+        <!-- Layer 3 – Specs -->
+        <rect x="210" y="190" width="300" height="60" rx="12" fill="rgba(157,194,145,0.12)" stroke="rgba(157,194,145,0.4)" stroke-width="1.5"/>
+        <text x="360" y="218" fill="#9dc291" font-family="Inter" font-size="13" font-weight="800" text-anchor="middle">Layer 3 — Tests / Specs</text>
+        <text x="360" y="237" fill="#9dc291" font-family="Inter" font-size="10" text-anchor="middle">Load data → call Page Object → assert</text>
+
+        <!-- Flow arrows -->
+        <path d="M360 80 L360 100" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" marker-end="url(#arw2)"/>
+        <path d="M360 170 L360 190" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" marker-end="url(#arw2)"/>
+
+        <defs>
+          <marker id="arw2" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="rgba(255,255,255,0.3)"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+    <p style="font-size:0.85rem;opacity:0.55;margin-top:8px">
+      Rule: Layer 1 never imports Layer 2. Layer 2 never hardcodes Layer 1 data.
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 14 – FIX 1: DATA OUT OF THE PAGE OBJECT
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q2" id="s14">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-solution">Block 3 · Fix #1</span>
+    <h2 class="slide-h">Move data <span class="cgood">out of</span> the Page Object</h2>
+    <div class="compare-grid">
+      <div>
+        <div class="cg-label bad">❌ Before — data buried in the method</div>
+        <div class="file-label">create-booking.ts (now)</div>
+        <div class="code-block">
+<span class="kw">public async</span> <span class="fn">selectCustomer</span>() {
+  <span class="cm">// ← no parameter, customer is hardcoded</span>
+  <span class="bad">  <span class="kw">await</span> search.<span class="fn">pressSequentially</span>(</span>
+<span class="bad">    <span class="str">'Team Global Express'</span>,  <span class="cm">// ← hardcoded!</span></span>
+<span class="bad">    { delay: <span class="num">120</span> }</span>
+<span class="bad">  );</span>
+}
+
+<span class="cm">// Test code:</span>
+<span class="kw">await</span> booking.<span class="fn">selectCustomer</span>();
+<span class="cm">// Always "Team Global Express". No choice.</span>
+        </div>
+      </div>
+      <div>
+        <div class="cg-label good">✓ After — data comes from outside</div>
+        <div class="file-label">create-booking.ts (improved)</div>
+        <div class="code-block">
+<span class="kw">public async</span> <span class="fn">selectCustomer</span>(
+<span class="good">  customerName: <span class="kw">string</span> = <span class="str">'Team Global Express'</span></span>
+) {
+<span class="good">  <span class="kw">await</span> search.<span class="fn">pressSequentially</span>(customerName, { delay: <span class="num">120</span> });</span>
+}
+
+<span class="cm">// Test code — now data-driven:</span>
+<span class="good"><span class="kw">await</span> booking.<span class="fn">selectCustomer</span>(testData.customer);</span>
+<span class="good"><span class="cm">// testData comes from JSON → easy to change</span></span>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--good);margin-top:14px">
+      ✓ Now you can test with Customer A, Customer B, or any customer — just change the JSON file.
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 15 – FIX 2: DETERMINISTIC INSTEAD OF RANDOM
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q2" id="s15">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-solution">Block 3 · Fix #2</span>
+    <h2 class="slide-h">Replace <span class="cbad">random</span> with <span class="cgood">deterministic</span></h2>
+    <div class="compare-grid">
+      <div>
+        <div class="cg-label bad">❌ Before — different value every run</div>
+        <div class="file-label">create-booking.ts (now)</div>
+        <div class="code-block">
+<span class="kw">public async</span> <span class="fn">inputGrossWeight</span>() {
+<span class="bad">  <span class="kw">const</span> <span class="prop">kg</span> = Math.<span class="fn">floor</span>(Math.<span class="fn">random</span>() * (<span class="num">30</span> - <span class="num">10</span> + <span class="num">1</span>)) + <span class="num">10</span>;</span>
+  <span class="kw">await</span> grossWeight.<span class="fn">fill</span>(String(kg));
+}
+<span class="cm">// → 12kg? 27kg? You'll never know.</span>
+<span class="cm">// → Test fails in CI → which value caused it?</span>
+        </div>
+      </div>
+      <div>
+        <div class="cg-label good">✓ After — fixed, named value from JSON</div>
+        <div class="file-label">booking-data.json (proposed)</div>
+        <div class="code-block">
+{
+  <span class="key">"bookings"</span>: {
+<span class="good">    <span class="key">"genl_standard"</span>: { <span class="key">"grossWeight"</span>: <span class="num">22</span> },</span>
+<span class="good">    <span class="key">"dg_heavy"</span>:     { <span class="key">"grossWeight"</span>: <span class="num">45</span> },</span>
+<span class="good">    <span class="key">"reef_light"</span>:   { <span class="key">"grossWeight"</span>: <span class="num">12</span> }</span>
+  }
+}
+
+<span class="cm">// Page Object:</span>
+<span class="kw">public async</span> <span class="fn">inputGrossWeight</span>(<span class="prop">weight</span>: <span class="kw">number</span>) {
+  <span class="kw">await</span> grossWeight.<span class="fn">fill</span>(String(weight));
+}
+        </div>
+      </div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--good);margin-top:14px">
+      ✓ When a test fails, you know exactly which value caused it. Debug in 1 minute, not 1 hour.
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 16 – SECTION BREAK: OUR PROJECT
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-data" id="s16">
+    <div class="eyebrow c3">Block 4</div>
+    <div class="title-rule" style="background:linear-gradient(90deg,var(--am-light),var(--rf-light))"></div>
+    <h1 class="main-title" style="font-size:3.2rem">Our <span class="c3">Project</span></h1>
+    <p class="subtitle">What the Aurizon automation suite already does right — and where we go next</p>
+    <div class="big-emoji" style="margin-top:24px">🔍</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 17 – WHAT'S ALREADY GOOD (REAL CODE)
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q3" id="s17">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-project">Block 4 · Our Project</span>
+    <h2 class="slide-h">What the team already does <span class="cgood">right</span></h2>
+    <p class="slide-sub">These are real patterns from your own code — keep and build on them</p>
+    <div class="compare-grid">
+      <div>
+        <div class="cg-label good">✓ Auth with storageState — login once</div>
+        <div class="file-label">tests/auth.setup.ts</div>
+        <div class="code-block">
+<span class="cm">// Login runs ONCE. All tests reuse the session.</span>
+<span class="good"><span class="kw">await</span> page.context().<span class="fn">storageState</span>({ path: authFile });</span>
+<span class="cm">// playwright/.auth/backoffice.json stores session</span>
+<span class="cm">// No login in every test — saves minutes of time</span>
+        </div>
+      </div>
+      <div>
+        <div class="cg-label good">✓ TypeScript Interfaces — typed data</div>
+        <div class="file-label">create-booking.ts (already there!)</div>
+        <div class="code-block">
+<span class="good"><span class="kw">export interface</span> IBookingData {</span>
+<span class="good">  <span class="key">name</span>: <span class="kw">string</span>;</span>
+<span class="good">  <span class="key">loadUnitType</span>?: LoadUnitType;</span>
+<span class="good">  <span class="key">containerDetails</span>: IContainerDetails;</span>
+<span class="good">  <span class="key">includeGrossWeight</span>: <span class="kw">boolean</span>;</span>
+<span class="good">}</span>
+<span class="cm">// ✓ TypeScript tells you immediately if data is missing</span>
+        </div>
+      </div>
+    </div>
+    <div class="compare-grid" style="margin-top:14px">
+      <div>
+        <div class="cg-label good">✓ Unique counter — no duplicate container numbers</div>
+        <div class="file-label">src/components/counter.ts</div>
+        <div class="code-block">
+<span class="cm">// Generates: GENL00001, GENL00002, GENL00003...</span>
+<span class="good"><span class="kw">export function</span> <span class="fn">getNextCode</span>(prefix: <span class="kw">string</span>): <span class="kw">string</span> {</span>
+<span class="good">  counters[prefix] += <span class="num">1</span>;</span>
+<span class="good">  <span class="kw">return</span> <span class="str">`${prefix}${String(counters[prefix]).padStart(<span class="num">5</span>, "0")}`</span>;</span>
+<span class="good">}</span>
+        </div>
+      </div>
+      <div>
+        <div class="cg-label good">✓ Credentials via .env — never in code</div>
+        <div class="file-label">src/pages/user-login.ts</div>
+        <div class="code-block">
+<span class="good"><span class="kw">const</span> <span class="prop">email</span>    = process.env[<span class="str">"BACKOFFICE_USER_EMAIL"</span>]!;</span>
+<span class="good"><span class="kw">const</span> <span class="prop">password</span> = process.env[<span class="str">"BACKOFFICE_USER_PASSWORD"</span>]!;</span>
+<span class="cm">// ✓ Credentials never appear in Git history</span>
+<span class="cm">// ✓ Different env per environment (test, staging)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 18 – WHAT NEEDS TO CHANGE (REAL CODE)
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q3" id="s18">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-project">Block 4 · Our Project</span>
+    <h2 class="slide-h">What we need to <span class="cbad">fix</span></h2>
+    <div class="col-info">
+      <div class="col-box bad-box">
+        <div class="col-title" style="color:var(--bad)">Priority Fixes</div>
+        <ul>
+          <li class="bad"><strong>Customer name</strong> hardcoded in <code style="font-size:0.75rem">selectCustomer()</code> — no parameter</li>
+          <li class="bad"><strong>Origin / Destination</strong> hardcoded in POM methods — "Forrestfield", "North Dynon"</li>
+          <li class="bad"><strong>Math.random()</strong> for gross weight, priority, REEF temp — unpredictable</li>
+          <li class="bad"><strong>Only 1 DG dataset</strong> (UN0373) — 4 other classes untested</li>
+          <li class="bad"><strong>Booking data mixed with POM</strong> — create-booking.ts is 1274 lines</li>
+        </ul>
+      </div>
+      <div class="col-box warn-box">
+        <div class="col-title" style="color:var(--warn)">Where the data should live instead</div>
+        <ul>
+          <li class="warn"><code style="font-size:0.75rem">test-data/booking-data.json</code> — locations, weights, references</li>
+          <li class="warn"><code style="font-size:0.75rem">test-data/customers.json</code> — customer names, codes</li>
+          <li class="warn"><code style="font-size:0.75rem">test-data/dg-data.json</code> — all DG datasets (UN codes)</li>
+          <li class="warn">POM methods accept parameters — never hardcode values</li>
+          <li class="warn"><code style="font-size:0.75rem">counters.json</code> is great → extend same pattern to DG</li>
+        </ul>
+      </div>
+    </div>
+    <div class="flow-row" style="margin-top:18px">
+      <div class="flow-box f-bad">Data in POM<br><span style="font-size:0.72rem;opacity:0.7">now</span></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box f-warn">Data in POM<br>as constants<br><span style="font-size:0.72rem;opacity:0.7">intermediate</span></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box f-good">Data in JSON<br>POM accepts params<br><span style="font-size:0.72rem;opacity:0.7">target</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 19 – THE REFACTORING ROADMAP
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q3" id="s19">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-project">Block 4 · Our Project</span>
+    <h2 class="slide-h">The refactoring <span class="c3">roadmap</span></h2>
+    <p class="slide-sub">Don't rewrite everything at once — 3 focused sprints</p>
+    <div class="col-info" style="grid-template-columns:1fr 1fr 1fr;max-width:980px">
+      <div class="col-box">
+        <div class="col-title" style="color:var(--au-light)">Sprint 1 · Quick wins</div>
+        <ul>
+          <li class="good">Create <code style="font-size:0.75rem">test-data/dg-data.json</code></li>
+          <li class="good">Add <code style="font-size:0.75rem">customerName</code> parameter to <code style="font-size:0.75rem">selectCustomer()</code></li>
+          <li class="good">Replace the 3 Math.random() calls with fixed values in JSON</li>
+          <li class="good">Write test for UN1202 (diesel)</li>
+        </ul>
+      </div>
+      <div class="col-box">
+        <div class="col-title" style="color:var(--rf-light)">Sprint 2 · Locations</div>
+        <ul>
+          <li>Create <code style="font-size:0.75rem">test-data/locations.json</code></li>
+          <li>Add origin/destination parameters to POM</li>
+          <li>Use <code style="font-size:0.75rem">selectOrigin(loc)</code> instead of hardcoded string</li>
+          <li>Add multi-leg route dataset</li>
+        </ul>
+      </div>
+      <div class="col-box">
+        <div class="col-title" style="color:var(--am-light)">Sprint 3 · Full separation</div>
+        <ul>
+          <li>Split <code style="font-size:0.75rem">create-booking.ts</code> — separate data from POM</li>
+          <li>Create <code style="font-size:0.75rem">test-data/bookings.json</code></li>
+          <li>Parameterize all remaining hardcoded values</li>
+          <li>Add second user account for CUSTOMER role</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 20 – SECTION BREAK: HANDS-ON
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-handson" id="s20">
+    <div class="eyebrow c4">Block 5</div>
+    <div class="title-rule" style="background:linear-gradient(90deg,#b39ddb,var(--am-light))"></div>
+    <h1 class="main-title" style="font-size:3.2rem"><span class="c4">Hands-On</span></h1>
+    <p class="subtitle">Let's fix a real problem — together, right now</p>
+    <div class="big-emoji" style="margin-top:24px">💻</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 21 – EXERCISE SETUP
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q4" id="s21">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-handson">Block 5 · Exercise</span>
+    <h2 class="slide-h">Exercise: Create your <span class="c4">first data file</span></h2>
+    <div class="compare-grid" style="align-items:start">
+      <div>
+        <div class="cg-label" style="color:#b39ddb">Your task (15 min)</div>
+        <div class="col-box" style="border-color:rgba(179,157,219,0.3);background:rgba(179,157,219,0.06)">
+          <ol style="list-style:decimal;padding-left:20px;font-size:0.88rem;line-height:2">
+            <li>Create <code style="font-family:monospace;color:#b39ddb">test-data/dg-data.json</code></li>
+            <li>Add <strong>3 different DG entries</strong> (UN0373 is already done — add 2 new ones)</li>
+            <li>Add a <code style="font-family:monospace;color:#b39ddb">grossWeight</code> field to each entry (no more random!)</li>
+            <li>Import the JSON in a spec file</li>
+            <li>Update the test to use <code style="font-family:monospace;color:#b39ddb">dg.unnoCode</code> instead of <code style="font-family:monospace;color:var(--bad)">'0373'</code></li>
+          </ol>
+        </div>
+      </div>
+      <div>
+        <div class="cg-label" style="color:#b39ddb">Starting point (copy this)</div>
+        <div class="code-block">
+<span class="cm">// current code — the starting point</span>
+<span class="kw">export const</span> <span class="prop">dgData</span>: IDGData = {
+  <span class="key">unnoCode</span>: <span class="str">'0373'</span>,
+};
+
+<span class="cm">// your target — replace with:</span>
+<span class="kw">import</span> dgDatasets <span class="kw">from</span> <span class="str">'../test-data/dg-data.json'</span>;
+
+<span class="kw">for</span> (<span class="kw">const</span> <span class="prop">dg</span> <span class="kw">of</span> dgDatasets) {
+  <span class="fn">test</span>(<span class="str">`DG — ${dg.unnoCode} ${dg.description}`</span>,
+    <span class="kw">async</span> ({ page }) => {
+      <span class="kw">await</span> booking.<span class="fn">searchUnno</span>(dg.unnoCode);
+    }
+  );
+}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 22 – TIMER
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q4" id="s22">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-handson">Block 5 · Working Time</span>
+    <div class="big-emoji">⏱️</div>
+    <h2 class="slide-h">Work time — <span class="cwarn">15 minutes</span></h2>
+    <div id="timerDisplay">15:00</div>
+    <div>
+      <button class="timer-btn" onclick="startTimer()">▶ Start</button>
+      <button class="timer-btn" onclick="pauseTimer()">⏸ Pause</button>
+      <button class="timer-btn" onclick="resetTimer()">↺ Reset</button>
+    </div>
+    <p style="font-size:0.88rem;opacity:0.5;margin-top:20px">
+      Goal: create <code style="font-family:monospace">dg-data.json</code> with 3 entries and update the spec to use it
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 23 – DEBRIEF / SOLUTION
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q4" id="s23">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-handson">Block 5 · Debrief</span>
+    <h2 class="slide-h">The solution <span class="c4">explained</span></h2>
+    <div class="compare-grid">
+      <div>
+        <div class="cg-label good">✓ dg-data.json</div>
+        <div class="code-block">
+[
+  {
+<span class="good">    <span class="key">"unnoCode"</span>: <span class="str">"0373"</span>,</span>
+<span class="good">    <span class="key">"description"</span>: <span class="str">"Detonators"</span>,</span>
+<span class="good">    <span class="key">"class"</span>: <span class="str">"1.4S"</span>,</span>
+<span class="good">    <span class="key">"grossWeight"</span>: <span class="num">25</span>,</span>
+<span class="good">    <span class="key">"packageType"</span>: <span class="str">"Box"</span></span>
+  },
+  {
+<span class="good">    <span class="key">"unnoCode"</span>: <span class="str">"1202"</span>,</span>
+<span class="good">    <span class="key">"description"</span>: <span class="str">"Diesel fuel"</span>,</span>
+<span class="good">    <span class="key">"class"</span>: <span class="str">"3"</span>,</span>
+<span class="good">    <span class="key">"grossWeight"</span>: <span class="num">180</span>,</span>
+<span class="good">    <span class="key">"packageType"</span>: <span class="str">"Drum"</span></span>
+  }
+]
+        </div>
+      </div>
+      <div>
+        <div class="cg-label good">✓ Updated spec</div>
+        <div class="code-block">
+<span class="kw">import</span> dgs <span class="kw">from</span> <span class="str">'../test-data/dg-data.json'</span>;
+
+<span class="good"><span class="kw">for</span> (<span class="kw">const</span> <span class="prop">dg</span> <span class="kw">of</span> dgs) {</span>
+<span class="good">  <span class="fn">test</span>(<span class="str">`DG — ${dg.unnoCode} (${dg.description})`</span>,</span>
+<span class="good">    <span class="kw">async</span> ({ page }) => {</span>
+      <span class="kw">await</span> booking.<span class="fn">clickNewBooking</span>();
+      <span class="kw">await</span> booking.<span class="fn">checkDG</span>();
+<span class="good">      <span class="kw">await</span> booking.<span class="fn">searchUnno</span>(dg.unnoCode);</span>
+<span class="good">      <span class="kw">await</span> booking.<span class="fn">inputDGGrossWeight</span>(dg.grossWeight);</span>
+      <span class="kw">await</span> booking.<span class="fn">clickCreate</span>();
+      <span class="kw">await</span> booking.<span class="fn">validateBooking</span>();
+    });
+}
+        </div>
+      </div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--good);margin-top:12px">
+      ✓ Add a new UN number? Just add 1 line to the JSON. The test runs automatically.
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 24 – SECTION BREAK: WRAP-UP
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-good" id="s24">
+    <div class="eyebrow c2">Wrap-Up</div>
+    <div class="title-rule" style="background:linear-gradient(90deg,var(--good),var(--rf-light))"></div>
+    <h1 class="main-title" style="font-size:3.2rem">The <span class="cgood">5 Golden Rules</span></h1>
+    <p class="subtitle">Remember these. Apply them. You will save hours.</p>
+    <div class="big-emoji" style="margin-top:24px">📋</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 25 – THE 5 RULES
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q2" id="s25">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-wrap">Wrap-Up</span>
+    <h2 class="slide-h">The 5 Golden Rules</h2>
+    <div class="rules-grid">
+      <div class="rule-card">
+        <div class="rule-num">01</div>
+        <div class="rule-title" style="color:var(--good)">Data lives in JSON files</div>
+        <div class="rule-body">Test data belongs in <code style="font-family:monospace">test-data/*.json</code>. Never inside a Page Object or a spec file.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">02</div>
+        <div class="rule-title" style="color:var(--good)">Page Objects accept parameters</div>
+        <div class="rule-body">Every POM method that uses data must accept it as a parameter. <strong>Never</strong> hardcode values inside a method.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">03</div>
+        <div class="rule-title" style="color:var(--good)">No Math.random() in tests</div>
+        <div class="rule-body">Random data = undebuggable failures. Use fixed, named values. If you need variation, define multiple datasets.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">04</div>
+        <div class="rule-title" style="color:var(--good)">One dataset per scenario</div>
+        <div class="rule-body">Different scenarios need different data. DG class 1 ≠ DG class 3. Each needs its own entry in the JSON file.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">05</div>
+        <div class="rule-title" style="color:var(--good)">Credentials always in .env</div>
+        <div class="rule-body">Usernames, passwords, URLs. Always in <code style="font-family:monospace">.env</code>. Never in code. Never in Git.</div>
+      </div>
+      <div class="rule-card" style="border-color:rgba(74,159,224,0.25);background:rgba(74,159,224,0.05)">
+        <div class="rule-num" style="color:var(--am-light)">+1</div>
+        <div class="rule-title" style="color:var(--am-light)">Keep your good patterns</div>
+        <div class="rule-body">storageState ✓, TypeScript interfaces ✓, getNextCode() counter ✓. You already do these — keep them!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 26 – BEFORE vs AFTER
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q2" id="s26">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-wrap">Wrap-Up</span>
+    <h2 class="slide-h">Before <span class="cbad">vs</span> After</h2>
+    <div class="col-info">
+      <div class="col-box bad-box">
+        <div class="col-title" style="color:var(--bad)">Before — today</div>
+        <ul>
+          <li class="bad">Customer hardcoded in POM method</li>
+          <li class="bad">Locations hardcoded (Forrestfield, North Dynon)</li>
+          <li class="bad">Random gross weight — unpredictable</li>
+          <li class="bad">1 DG dataset — 80% of DG classes untested</li>
+          <li class="bad">1274-line file — data mixed with logic</li>
+          <li class="bad">Test fails → 30min to find which value caused it</li>
+        </ul>
+      </div>
+      <div class="col-box good-box">
+        <div class="col-title" style="color:var(--good)">After — your next 3 sprints</div>
+        <ul>
+          <li class="good">Customer name in <code style="font-size:0.75rem">customers.json</code>, passed as parameter</li>
+          <li class="good">Locations in <code style="font-size:0.75rem">locations.json</code>, POM accepts them</li>
+          <li class="good">Fixed weight per booking type in JSON</li>
+          <li class="good">4+ DG datasets — each class tested independently</li>
+          <li class="good">POM files focus on behavior, JSON on data</li>
+          <li class="good">Test fails → you know in 30 seconds exactly which dataset</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 27 – YOUR ACTION ITEMS
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-q2" id="s27">
+    <div class="deco-line"></div>
+    <span class="section-badge sb-wrap">Wrap-Up</span>
+    <h2 class="slide-h">Your <span class="cgood">action items</span></h2>
+    <p class="slide-sub">This week, next week, this month</p>
+    <ul class="action-list">
+      <li>
+        <span class="action-num an-good">1</span>
+        <span><strong>This week:</strong> Create <code style="font-family:monospace;color:var(--good)">test-data/dg-data.json</code> with at least 3 DG entries. Update the DG spec to loop over it.</span>
+      </li>
+      <li>
+        <span class="action-num an-good">2</span>
+        <span><strong>This week:</strong> Add <code style="font-family:monospace;color:var(--good)">customerName: string</code> parameter to <code style="font-family:monospace">selectCustomer()</code>. Pass from a JSON file.</span>
+      </li>
+      <li>
+        <span class="action-num an-warn">3</span>
+        <span><strong>Next week:</strong> Remove the 3 <code style="font-family:monospace;color:var(--bad)">Math.random()</code> calls. Replace with fixed named values in a JSON file.</span>
+      </li>
+      <li>
+        <span class="action-num an-warn">4</span>
+        <span><strong>Next week:</strong> Create <code style="font-family:monospace;color:var(--warn)">test-data/locations.json</code>. Parameterize <code style="font-family:monospace">selectOrigin()</code> and <code style="font-family:monospace">selectDestination()</code>.</span>
+      </li>
+      <li>
+        <span class="action-num an-am">5</span>
+        <span><strong>This month:</strong> Split <code style="font-family:monospace;color:var(--am-light)">create-booking.ts</code> — move all data constants to a separate <code style="font-family:monospace">test-data/</code> folder.</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 28 – THE ONE RULE
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-cover" id="s28">
+    <div class="eyebrow">Remember this</div>
+    <div class="title-rule"></div>
+    <div class="big-emoji">🧠</div>
+    <h1 class="main-title" style="font-size:2.8rem">If you change test data,<br>you should only need to edit<br><span class="cgood">one file</span>.</h1>
+    <p class="subtitle" style="margin-top:16px">
+      If changing a value requires touching 3 spec files and 2 page objects —<br>your test data management needs work.
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 29 – CLOSING
+  ══════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-cover" id="s29">
+    <div class="eyebrow c2">Aurizon QA Workshop · April 2026</div>
+    <div class="title-rule"></div>
+    <h1 class="main-title" style="font-size:3rem">You already have<br>a <span class="cgood">strong foundation</span>.</h1>
+    <p class="subtitle">
+      storageState ✓ · TypeScript interfaces ✓ · Enums ✓ · Counter ✓<br><br>
+      Now let's move the data out of the code and into JSON files.<br>
+      <strong style="color:var(--good)">One sprint at a time.</strong>
+    </p>
+    <div class="tag-strip" style="margin-top:28px">
+      <span class="tag tag-good">Sprint 1: DG datasets</span>
+      <span class="tag tag-warn">Sprint 2: Locations</span>
+      <span class="tag tag-am">Sprint 3: Full separation</span>
+    </div>
+  </div>
+
+</div><!-- /slidesContainer -->
+
+<!-- ══ FOOTER ══ -->
+<div id="footer">
+  <div class="f-left">Test Data Management Workshop · Aurizon QA · 2026</div>
+  <div class="f-mid">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">←</button>
+    <span id="slideCounter">1 / 29</span>
+    <button class="nav-btn" id="nextBtn" onclick="navigate(1)">→</button>
+  </div>
+  <div class="f-right" id="slideTitle">Cover</div>
+</div>
+
+<script>
+  const TOTAL = 29;
+  let current = 1;
+
+  const titles = [
+    'Cover', 'Agenda',
+    'What is test data?', 'Data in your code', 'The random trap',
+    'The chaos cycle',
+    'Block 2 – DG Revelation',
+    'Current DG situation', 'DG class matrix', 'Coverage gap',
+    'The JSON fix',
+    'Block 3 – The Solution',
+    'The 3-Layer Model', 'Fix #1: Data out of POM', 'Fix #2: No random',
+    'Block 4 – Our Project',
+    "What's already good", "What needs fixing", 'Refactoring roadmap',
+    'Block 5 – Hands-On',
+    'Exercise setup', 'Work timer', 'Debrief',
+    'Wrap-Up',
+    'The 5 Golden Rules', 'Before vs After', 'Action items',
+    'The One Rule', 'Closing'
+  ];
+
+  function getSlide(n) { return document.getElementById('s' + n); }
+
+  function navigate(dir) {
+    const next = current + dir;
+    if (next < 1 || next > TOTAL) return;
+    const cur = getSlide(current);
+    const nxt = getSlide(next);
+    cur.classList.remove('active');
+    cur.classList.add('exit');
+    nxt.classList.add('active');
+    setTimeout(() => cur.classList.remove('exit'), 400);
+    current = next;
+    updateUI();
+  }
+
+  function updateUI() {
+    document.getElementById('slideCounter').textContent = current + ' / ' + TOTAL;
+    document.getElementById('slideTitle').textContent = titles[current - 1] || '';
+    document.getElementById('progressBar').style.width = ((current / TOTAL) * 100) + '%';
+    document.getElementById('prevBtn').disabled = current === 1;
+    document.getElementById('nextBtn').disabled = current === TOTAL;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   navigate(-1);
+  });
+
+  // ── Timer ──
+  let timerSecs = 15 * 60;
+  let timerInterval = null;
+
+  function startTimer() {
+    if (timerInterval) return;
+    timerInterval = setInterval(() => {
+      if (timerSecs <= 0) { clearInterval(timerInterval); timerInterval = null; return; }
+      timerSecs--;
+      updateTimer();
+    }, 1000);
+  }
+  function pauseTimer() { clearInterval(timerInterval); timerInterval = null; }
+  function resetTimer()  { pauseTimer(); timerSecs = 15 * 60; updateTimer(); }
+  function updateTimer() {
+    const m = Math.floor(timerSecs / 60);
+    const s = timerSecs % 60;
+    const el = document.getElementById('timerDisplay');
+    if (!el) return;
+    el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    el.style.color = timerSecs <= 60 ? 'var(--bad)' : timerSecs <= 180 ? 'var(--warn)' : 'var(--warn)';
+  }
+
+  // Init
+  updateUI();
+</script>
+</body>
+</html>
